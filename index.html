@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thai SELECT AI Recipe Agent</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+        body { background-color: #f4f6f9; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        .chat-container { width: 100%; max-width: 750px; height: 85vh; background: #fff; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.1); display: flex; flex-direction: column; overflow: hidden; }
+        .header { background: #0f62fe; color: white; padding: 18px 24px; font-size: 1.2rem; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+        .header span { font-size: 0.8rem; background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 20px; }
+        .chat-box { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+        .message { max-width: 82%; padding: 12px 16px; border-radius: 10px; line-height: 1.5; white-space: pre-wrap; font-size: 0.95rem; }
+        .bot-msg { background: #f1f3f5; color: #161616; align-self: flex-start; border-bottom-left-radius: 2px; }
+        .user-msg { background: #0f62fe; color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
+        .quick-prompts { padding: 10px 20px; display: flex; gap: 8px; flex-wrap: wrap; background: #fafafa; border-top: 1px solid #eee; }
+        .prompt-btn { background: #e8f0fe; color: #0f62fe; border: 1px solid #c2d7fe; padding: 6px 12px; border-radius: 16px; font-size: 0.82rem; cursor: pointer; transition: 0.2s; }
+        .prompt-btn:hover { background: #0f62fe; color: white; }
+        .input-area { display: flex; padding: 14px 20px; border-top: 1px solid #e0e0e0; gap: 10px; }
+        input { flex: 1; padding: 12px 16px; border: 1px solid #ccc; border-radius: 8px; font-size: 0.95rem; outline: none; }
+        input:focus { border-color: #0f62fe; }
+        button.send-btn { background: #0f62fe; color: white; border: none; padding: 0 22px; border-radius: 8px; font-size: 0.95rem; cursor: pointer; font-weight: 600; }
+        button.send-btn:disabled { background: #a0c0ff; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="header">
+        <div>Thai Recipe Assistant</div>
+        <span>Agentic RAG • Gemini API</span>
+    </div>
+
+    <div class="chat-box" id="chatBox">
+        <div class="message bot-msg">Welcome to Thai Recipe Assistant! Get authentic Thai recipes with simple step-by-step cooking instructions. Ask me for any dish from the Thai SELECT Cookbook.</div>
+    </div>
+
+    <!-- Quick Start Prompts from the IBM Orchestrate Guide -->
+    <div class="quick-prompts">
+        <button class="prompt-btn" onclick="sendQuickPrompt('Give me recipe of Spicy Prawns Soup with Chili Paste')">Spicy Prawns Soup</button>
+        <button class="prompt-btn" onclick="sendQuickPrompt('Give me recipe of Massaman Curry with Chicken and Potatoes for 4 servings')">Massaman Curry (4 servings)</button>
+        <button class="prompt-btn" onclick="sendQuickPrompt('Give me recipe of Black Glutinous Rice Pudding with Young Coconut Flesh')">Black Glutinous Rice Pudding</button>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="userInput" placeholder="Ask for a Thai recipe or serving adjustment..." onkeypress="handleKeyPress(event)">
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send</button>
+    </div>
+</div>
+
+<script>
+    const chatBox = document.getElementById("chatBox");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+
+    function appendMessage(text, className) {
+        const msgDiv = document.createElement("div");
+        msgDiv.className = `message ${className}`;
+        msgDiv.textContent = text;
+        chatBox.appendChild(msgDiv);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return msgDiv;
+    }
+
+    function sendQuickPrompt(promptText) {
+        userInput.value = promptText;
+        sendMessage();
+    }
+
+    function handleKeyPress(event) {
+        if (event.key === "Enter") sendMessage();
+    }
+
+    async function sendMessage() {
+        const message = userInput.value.trim();
+        if (!message) return;
+
+        // 1. Show user message and clear input
+        appendMessage(message, "user-msg");
+        userInput.value = "";
+        sendBtn.disabled = true;
+
+        // 2. Show loading indicator while agent searches PDF & thinks
+        const loadingMsg = appendMessage("Searching Thai SELECT Cookbook...", "bot-msg");
+
+        try {
+            // 3. Call the FastAPI backend
+            const response = await fetch("http://127.0.0.1:8000/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: message })
+            });
+
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.detail || "Server error");
+
+            // 4. Replace loading text with the agent's formatted recipe
+            loadingMsg.textContent = data.reply;
+        } catch (error) {
+            loadingMsg.textContent = "Error connecting to backend: " + error.message;
+        } finally {
+            sendBtn.disabled = false;
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    }
+</script>
+
+</body>
+</html>
