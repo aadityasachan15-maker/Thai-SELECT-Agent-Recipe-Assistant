@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thai SELECT Agentic Recipe Assistant</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; padding: 12px; }
+        .chat-container {
+            width: 100%; max-width: 820px; height: 90vh; background: #fff;
+            border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: flex; flex-direction: column; overflow: hidden;
+        }
+        .header {
+            background: #0f62fe; color: #fff; padding: 16px 22px;
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        }
+        .header-title h2 { font-size: 1.15rem; font-weight: 600; }
+        .header-title p { font-size: 0.78rem; opacity: 0.88; margin-top: 2px; }
+        .header-actions { display: flex; align-items: center; gap: 8px; }
+        .badge {
+            font-size: 0.75rem; background: rgba(255,255,255,0.18);
+            padding: 5px 10px; border-radius: 20px; white-space: nowrap;
+        }
+        .reset-btn {
+            background: #fff; color: #0f62fe; border: none; padding: 6px 12px;
+            border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+        }
+        .reset-btn:hover { background: #e8f0fe; }
+        .kb-bar {
+            background: #eef4ff; color: #0043ce; font-size: 0.78rem;
+            padding: 7px 22px; border-bottom: 1px solid #d0e2ff;
+        }
+        .chat-box {
+            flex: 1; padding: 20px; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 14px;
+        }
+        .msg-wrapper { display: flex; flex-direction: column; max-width: 84%; }
+        .msg-wrapper.user { align-self: flex-end; align-items: flex-end; }
+        .msg-wrapper.bot { align-self: flex-start; align-items: flex-start; }
+        .message {
+            padding: 12px 16px; border-radius: 12px; line-height: 1.55;
+            white-space: pre-wrap; font-size: 0.94rem;
+        }
+        .bot .message { background: #f4f4f4; color: #161616; border-bottom-left-radius: 3px; }
+        .user .message { background: #0f62fe; color: #fff; border-bottom-right-radius: 3px; }
+        details.reasoning {
+            margin-top: 6px; font-size: 0.78rem; color: #525252;
+            background: #fafafa; border: 1px solid #e0e0e0;
+            border-radius: 8px; padding: 6px 10px; width: 100%;
+        }
+        details.reasoning summary { cursor: pointer; font-weight: 600; color: #0f62fe; }
+        details.reasoning ul { margin: 6px 0 2px 16px; }
+        details.reasoning li { margin-bottom: 3px; }
+        .quick-prompts {
+            padding: 10px 20px; display: flex; gap: 8px; flex-wrap: wrap;
+            background: #fafafa; border-top: 1px solid #eee;
+        }
+        .prompt-btn {
+            background: #e8f0fe; color: #0f62fe; border: 1px solid #c2d7fe;
+            padding: 6px 12px; border-radius: 16px; font-size: 0.8rem; cursor: pointer;
+            transition: background 0.15s;
+        }
+        .prompt-btn:hover { background: #0f62fe; color: #fff; }
+        .input-area {
+            display: flex; padding: 14px 20px; border-top: 1px solid #e0e0e0; gap: 10px;
+        }
+        input {
+            flex: 1; padding: 12px 16px; border: 1px solid #ccc;
+            border-radius: 8px; font-size: 0.95rem; outline: none;
+        }
+        input:focus { border-color: #0f62fe; }
+        .send-btn {
+            background: #0f62fe; color: #fff; border: none; padding: 0 22px;
+            border-radius: 8px; font-size: 0.95rem; cursor: pointer; font-weight: 600;
+        }
+        .send-btn:disabled { background: #a6c8ff; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="header">
+        <div class="header-title">
+            <h2>Thai Recipe Assistant</h2>
+            <p>Agentic RAG (ReAct) • Gemini API • Built with IBM Bob</p>
+        </div>
+        <div class="header-actions">
+            <span class="badge" id="statusBadge">Connecting...</span>
+            <button class="reset-btn" onclick="resetConversation()">Reset Chat</button>
+        </div>
+    </div>
+
+    <div class="kb-bar" id="kbBar">Loading PDF Knowledge Base status...</div>
+
+    <div class="chat-box" id="chatBox"></div>
+
+    <div class="quick-prompts">
+        <button class="prompt-btn" onclick="sendQuickPrompt('Give me recipe of Spicy Prawns Soup with Chili Paste')">Spicy Prawns Soup</button>
+        <button class="prompt-btn" onclick="sendQuickPrompt('Give me recipe of Massaman Curry with Chicken and Potatoes for 4 servings')">Massaman Curry (4 servings)</button>
+        <button class="prompt-btn" onclick="sendQuickPrompt('Give me recipe of Black Glutinous Rice Pudding with Young Coconut Flesh')">Black Glutinous Rice Pudding</button>
+        <button class="prompt-btn" onclick="sendQuickPrompt('Recommend Thai recipes that use coconut milk')">Recommend with Coconut Milk</button>
+        <button class="prompt-btn" onclick="sendQuickPrompt('What are the main objectives of Mr. Ramesh Thai restaurant RAG system?')">Restaurant AI Objectives</button>
+    </div>
+
+    <div class="input-area">
+        <input type="text" id="userInput" placeholder="Ask for a Thai recipe, serving adjustment, variation, or project info..." onkeypress="if(event.key==='Enter') sendMessage()">
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send</button>
+    </div>
+</div>
+
+<script>
+    const API_BASE = "http://127.0.0.1:8001";
+    const SESSION_ID = "chef_session_" + Math.random().toString(36).substring(2, 9);
+
+    const chatBox = document.getElementById("chatBox");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const statusBadge = document.getElementById("statusBadge");
+    const kbBar = document.getElementById("kbBar");
+
+    const WELCOME_MSG =
+        "Welcome to Thai Recipe Assistant! Get authentic Thai recipes with simple step-by-step cooking instructions, serving adjustments, and chef guidance grounded in our proprietary PDF database.";
+
+    function escapeHtml(text) {
+        return text
+            .replace(/&/g, "&")
+            .replace(/</g, "<")
+            .replace(/>/g, ">");
+    }
+
+    function formatBasicMarkdown(text) {
+        return escapeHtml(text).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+    }
+
+    function appendMessage(text, role, reasoning = []) {
+        const wrapper = document.createElement("div");
+        wrapper.className = `msg-wrapper ${role}`;
+
+        const msgDiv = document.createElement("div");
+        msgDiv.className = "message";
+        msgDiv.innerHTML = formatBasicMarkdown(text);
+        wrapper.appendChild(msgDiv);
+
+        if (role === "bot" && reasoning && reasoning.length > 0) {
+            const details = document.createElement("details");
+            details.className = "reasoning";
+            const summary = document.createElement("summary");
+            summary.textContent = `Show ReAct Reasoning (${reasoning.length} tool call${reasoning.length > 1 ? "s" : ""})`;
+            details.appendChild(summary);
+
+            const ul = document.createElement("ul");
+            reasoning.forEach(step => {
+                const li = document.createElement("li");
+                li.textContent = step;
+                ul.appendChild(li);
+            });
+            details.appendChild(ul);
+            wrapper.appendChild(details);
+        }
+
+        chatBox.appendChild(wrapper);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return wrapper;
+    }
+
+    async function checkKnowledgeBase() {
+        try {
+            const res = await fetch(`${API_BASE}/knowledge`);
+            const data = await res.json();
+            const docList = data.documents.map(d => `${d.file} (${d.pages}p)`).join(" • ");
+            statusBadge.textContent = "Backend Online";
+            kbBar.textContent = `Loaded PDFs (${data.total_indexed_pages} pages): ${docList}`;
+        } catch {
+            statusBadge.textContent = "Backend Offline";
+            kbBar.textContent = "Start the backend using: python -m uvicorn main:app --reload";
+        }
+    }
+
+    async function resetConversation() {
+        try {
+            await fetch(`${API_BASE}/reset`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ session_id: SESSION_ID })
+            });
+        } catch (err) {
+            console.error("Reset error:", err);
+        }
+        chatBox.innerHTML = "";
+        appendMessage(WELCOME_MSG, "bot");
+    }
+
+    function sendQuickPrompt(promptText) {
+        userInput.value = promptText;
+        sendMessage();
+    }
+
+    async function sendMessage() {
+        const message = userInput.value.trim();
+        if (!message) return;
+
+        appendMessage(message, "user");
+        userInput.value = "";
+        sendBtn.disabled = true;
+
+        const loadingWrapper = appendMessage("Thinking & searching PDF knowledge base...", "bot");
+
+        try {
+            const response = await fetch(`${API_BASE}/chat`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ message: message, session_id: SESSION_ID })
+            });
+
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.detail || "Server error");
+
+            loadingWrapper.remove();
+            appendMessage(data.reply, "bot", data.reasoning);
+        } catch (error) {
+            loadingWrapper.querySelector(".message").textContent =
+                "Error connecting to backend: " + error.message;
+        } finally {
+            sendBtn.disabled = false;
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    }
+
+    // Initialize UI on page load
+    appendMessage(WELCOME_MSG, "bot");
+    checkKnowledgeBase();
+</script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
